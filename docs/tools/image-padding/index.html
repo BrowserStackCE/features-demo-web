@@ -112,6 +112,23 @@ figcaption span { font-size: 12px; color: var(--muted) }
       </div>
 
       <div class="group">
+        <div class="label">Calibrate (optional)</div>
+        <p class="hint">Use this when the scanner still fails. Some apps show a different part of the camera image in the viewfinder.</p>
+        <ol class="hint steps">
+          <li>Download the grid. Inject it into the app.</li>
+          <li>Open the same camera screen so the grid shows in the viewfinder (on Android, turn on Camera Preview). Take a screenshot.</li>
+          <li>Add that screenshot here.</li>
+        </ol>
+        <button id="gridBtn" disabled>Download calibration grid</button>
+        <label class="drop" id="dropCal" tabindex="0">
+          <img id="thumbCal" alt="">
+          <div><b>Calibration screenshot</b><span id="nameCal">Grid visible in the viewfinder</span></div>
+          <input type="file" id="fileCal" accept="image/*" hidden>
+        </label>
+        <button id="calClear" hidden>Remove calibration</button>
+      </div>
+
+      <div class="group">
         <div class="label">Subject</div>
         <div class="chips" id="subjects"></div>
         <div class="row"><span class="hint">Draw on the image view:</span>
@@ -150,7 +167,7 @@ figcaption span { font-size: 12px; color: var(--muted) }
         <figure id="shotView"><figcaption><b>1 · Screenshot</b><span>Green line = viewfinder found</span></figcaption><div class="well"><canvas id="cShot"></canvas></div></figure>
         <figure id="imageView"><figcaption><b>2 · Image to inject</b><span>Green line = subject. Drag to draw. Drag inside your shape to move it, scroll to resize</span></figcaption><div class="well"><canvas id="cImg"></canvas></div></figure>
         <figure id="outView"><figcaption><b>3 · Output</b><span>Same size as the screenshot. Grey = padding</span></figcaption><div class="well"><canvas id="cOut"></canvas></div></figure>
-        <figure id="checkView"><figcaption><b>4 · Check</b><span>Output over the screenshot. Drag to move</span></figcaption><div class="well"><canvas id="cCheck"></canvas></div></figure>
+        <figure id="checkView"><figcaption><b>4 · Check</b><span id="checkNote">Output over the screenshot. Drag to move</span></figcaption><div class="well"><canvas id="cCheck"></canvas></div></figure>
       </div>
     </section>
   </div>
@@ -247,6 +264,37 @@ figcaption span { font-size: 12px; color: var(--muted) }
     return best;
   }
 
+  // A capture of the whole device (App Live's phone frame) has a thin dark ring around the screen.
+  // Returns the screen inside that ring as [x, y, w, h], or null when there is no such ring.
+  function screenRect(rgba) {
+    const gray = M(new cv.Mat()), dark = M(new cv.Mat());
+    cv.cvtColor(rgba, gray, cv.COLOR_RGBA2GRAY);
+    cv.threshold(gray, dark, 60, 255, cv.THRESH_BINARY_INV);
+    const W = gray.cols, H = gray.rows;
+    const { lab, comps } = components(dark, 8);
+    M(lab);
+    const ring = comps.find((c) => c.w >= 0.9 * W && c.h >= 0.9 * H && c.n < 0.25 * c.w * c.h);
+    let rect = null;
+    if (ring) {
+      const ringMask = M(new cv.Mat());
+      const id = M(new cv.Mat(H, W, cv.CV_32S, new cv.Scalar(ring.id)));
+      cv.inRange(lab, id, id, ringMask);
+      const cs = M(new cv.MatVector()), hier = M(new cv.Mat());
+      cv.findContours(ringMask, cs, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+      const phone = M(cv.Mat.zeros(H, W, cv.CV_8U));
+      cv.drawContours(phone, cs, -1, new cv.Scalar(255), -1);
+      const inside = M(new cv.Mat());
+      cv.subtract(phone, ringMask, inside);
+      if (cv.countNonZero(inside)) {
+        const b = cv.boundingRect(inside), edge = 0.01 * Math.min(W, H);
+        const framedAllSides = Math.min(b.x, b.y, W - b.x - b.width, H - b.y - b.height) >= edge;
+        if (framedAllSides && b.width >= 0.8 * ring.w && b.height >= 0.8 * ring.h) rect = [b.x + 1, b.y + 1, b.width - 2, b.height - 2];
+      }
+    }
+    free();
+    return rect;
+  }
+
   // returns {result, mask} where mask is a full-resolution 8U viewfinder mask (convex)
   function viewfinder(rgba) {
     const step = 2;
@@ -314,6 +362,127 @@ figcaption span { font-size: 12px; color: var(--muted) }
     const hull = Array.from(all.data32S);
     free();
     return { result, mask: up, hull };
+  }
+
+  // ---------- calibration: which part of the injected image the app shows in its viewfinder ----------
+  const GRID_STEP = 0.1;
+
+  function calibrationGrid(W, H) {
+    const g = new cv.Mat(H, W, cv.CV_8UC4), d = g.data;
+    for (let y = 0; y < H; y++) {
+      const r = Math.round(255 * y / (H - 1));
+      for (let x = 0; x < W; x++) {
+        const i = 4 * (y * W + x);
+        d[i] = r; d[i + 1] = Math.round(255 * x / (W - 1)); d[i + 2] = 255; d[i + 3] = 255;
+      }
+    }
+    const lw = Math.max(4, Math.round(0.012 * Math.min(W, H))), black = new cv.Scalar(0, 0, 0, 255);
+    const font = Math.min(W, H) / 900;
+    for (let k = 1; k * GRID_STEP < 1 - 1e-9; k++) {
+      const y = Math.round(k * GRID_STEP * H), x = Math.round(k * GRID_STEP * W);
+      cv.line(g, new cv.Point(0, y), new cv.Point(W, y), black, lw);
+      cv.line(g, new cv.Point(x, 0), new cv.Point(x, H), black, lw);
+      for (const lx of [0.02, 0.52]) cv.putText(g, `${k * 10}%`, new cv.Point(Math.round(lx * W), y - 2 * lw), cv.FONT_HERSHEY_SIMPLEX, font, black, Math.max(1, Math.round(font * 2)));
+    }
+    return g;
+  }
+
+  // One axis of the calibration screenshot. vals[p] is the colour ratio along the profile, dark[p] the share
+  // of dark pixels across it. Returns image fraction = a + s * p, p in screenshot pixels.
+  function fitAxis(vals, dark) {
+    const pts = vals.map((v, p) => [p, v]).filter(([, v]) => v !== null);
+    if (pts.length < 10) return null;
+    const n = pts.length, mx = pts.reduce((t, [p]) => t + p, 0) / n, my = pts.reduce((t, [, v]) => t + v, 0) / n;
+    let sxy = 0, sxx = 0;
+    for (const [p, v] of pts) { sxy += (p - mx) * (v - my); sxx += (p - mx) ** 2; }
+    let s = sxy / sxx, a = my - s * mx, lines = 0;
+    const centres = [];
+    for (let p = 0; p < dark.length;) {
+      if (dark[p] < 0.6) { p++; continue; }
+      let q = p; while (q < dark.length && dark[q] >= 0.6) q++;
+      if (p > 0 && q < dark.length) centres.push((p + q - 1) / 2);
+      p = q;
+    }
+    // Number the lines together, not one by one: they are evenly spaced, and only 1..9 tenths exist.
+    let marks = [];
+    if (centres.length >= 2) {
+      const gaps = centres.slice(1).map((c, i) => c - centres[i]).sort((p, q) => p - q), gap = gaps[gaps.length >> 1];
+      const idx = centres.map((c) => Math.round((c - centres[0]) / gap)), dir = Math.sign(s);
+      const last = 1 / GRID_STEP - 1, span = Math.max(...idx);
+      let k0 = Math.round(centres.reduce((t, c, j) => t + (a + s * c) / GRID_STEP - dir * idx[j], 0) / centres.length);
+      k0 = dir > 0 ? Math.min(Math.max(k0, 1), last - span) : Math.min(Math.max(k0, 1 + span), last);
+      marks = centres.map((c, j) => [c, (k0 + dir * idx[j]) * GRID_STEP]);
+    } else if (centres.length === 1) {
+      marks = [[centres[0], Math.round((a + s * centres[0]) / GRID_STEP) * GRID_STEP]];
+    }
+    if (marks.length >= 2) {
+      const lm = marks.length, cx = marks.reduce((t, [c]) => t + c, 0) / lm, cf = marks.reduce((t, [, f]) => t + f, 0) / lm;
+      let num = 0, den = 0;
+      for (const [c, f] of marks) { num += (c - cx) * (f - cf); den += (c - cx) ** 2; }
+      const sl = num / den;
+      if (Math.sign(sl) === Math.sign(s) && Math.abs(sl / s - 1) < 0.35) { s = sl; a = cf - s * cx; lines = lm; }
+    } else if (marks.length === 1) {
+      a = marks[0][1] - s * marks[0][0]; lines = 1;
+    }
+    return { a, s, lines };
+  }
+
+  // calib: RGBA screenshot of the app with the calibration grid injected and the camera preview on.
+  // win: [x, y, w, h] of the viewfinder in the same screenshot. Returns how screenshot pixels map to
+  // fractions of the injected image, or null when the grid is not visible in the viewfinder.
+  function readCalibration(calib, win) {
+    const [wx, wy, ww, wh] = win, ix = Math.round(0.04 * ww), iy = Math.round(0.04 * wh);
+    const x0 = wx + ix, y0 = wy + iy, x1 = wx + ww - ix, y1 = wy + wh - iy, W = calib.cols, d = calib.data;
+    const blues = [];
+    for (let y = y0; y < y1; y += 3) for (let x = x0; x < x1; x += 3) blues.push(d[4 * (y * W + x) + 2]);
+    blues.sort((p, q) => p - q);
+    const top = blues[Math.floor(0.9 * (blues.length - 1))] || 0;
+    if (top < 80) return null;
+    // Black lines are the zero point: this cancels a colour range shift or a dimmed preview.
+    const blacks = [[], [], []];
+    for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) {
+      const i = 4 * (y * W + x); if (d[i + 2] < 0.5 * top) { blacks[0].push(d[i]); blacks[1].push(d[i + 1]); blacks[2].push(d[i + 2]); }
+    }
+    const zero = blacks.map((a) => { if (!a.length) return 0; a.sort((p, q) => p - q); return a[a.length >> 1]; });
+    const rows = [], rowDark = [], cols = [], colDark = new Array(x1 - x0).fill(0), colN = new Array(x1 - x0).fill(0);
+    const colVals = Array.from({ length: x1 - x0 }, () => []);
+    const median = (a) => { if (a.length < 5) return null; a.sort((p, q) => p - q); return a[a.length >> 1]; };
+    for (let y = y0; y < y1; y++) {
+      const vs = []; let dk = 0, n = 0;
+      for (let x = x0; x < x1; x++) {
+        const i = 4 * (y * W + x), b = d[i + 2], c = x - x0;
+        n++; colN[c]++;
+        if (b < 0.5 * top) { dk++; colDark[c]++; continue; }
+        if (b < 0.7 * top) continue;
+        const span = b - zero[2];
+        vs.push((d[i] - zero[0]) / span);
+        if ((y & 1) === 0) colVals[c].push((d[i + 1] - zero[1]) / span);
+      }
+      rows.push(median(vs)); rowDark.push(dk / n);
+    }
+    for (let c = 0; c < colVals.length; c++) { cols.push(median(colVals[c])); colDark[c] /= colN[c]; }
+    const fy = fitAxis(rows, rowDark), fx = fitAxis(cols, colDark);
+    if (!fx || !fy) return null;
+    const toImgY = (p) => fy.a + fy.s * (p - y0), toImgX = (p) => fx.a + fx.s * (p - x0);
+    const wf = [toImgX(wx), toImgY(wy), toImgX(wx + ww), toImgY(wy + wh)];
+    return {
+      x: { a: fx.a - fx.s * x0, s: fx.s, lines: fx.lines }, y: { a: fy.a - fy.s * y0, s: fy.s, lines: fy.lines },
+      window_frac: [Math.min(wf[0], wf[2]), Math.min(wf[1], wf[3]), Math.max(wf[0], wf[2]), Math.max(wf[1], wf[3])].map((v) => Math.round(v * 1000) / 1000),
+      confidence: fx.lines >= 2 && fy.lines >= 2 ? 'high' : fx.lines && fy.lines ? 'medium' : 'low',
+    };
+  }
+
+  // Moves a viewfinder found on the screenshot to where the app reads it in an injected image of W x H.
+  function mapViewfinder(vf, cal, W, H) {
+    const sx = cal.x.s * W, ax = cal.x.a * W, sy = cal.y.s * H, ay = cal.y.a * H;
+    const T = M(cv.matFromArray(2, 3, cv.CV_64F, [sx, 0, ax, 0, sy, ay]));
+    const mask = new cv.Mat();
+    cv.warpAffine(vf.mask, mask, T, new cv.Size(W, H), cv.INTER_NEAREST, cv.BORDER_CONSTANT, new cv.Scalar(0));
+    free();
+    const hull = vf.hull.map((v, i) => Math.round(i % 2 ? ay + sy * v : ax + sx * v));
+    const [x0, y0, x1, y1] = cal.window_frac;
+    return { result: { ...vf.result, calibrated: true, calibration: cal.confidence, window_px: [x0 * W, y0 * H, (x1 - x0) * W, (y1 - y0) * H].map(Math.round), window_frac: cal.window_frac },
+      mask, hull };
   }
 
   // ---------- subject in the image to inject ----------
@@ -492,7 +661,18 @@ figcaption span { font-size: 12px; color: var(--muted) }
   // shot, image: RGBA cv.Mat. Returns {output: RGBA cv.Mat (caller deletes), report}
   async function padfit(shot, image, opts = {}) {
     const fill = opts.fill ?? 0.92, rotate = opts.rotate ?? 0, cropMode = opts.crop ?? 'auto', pad = opts.pad ?? [128, 128, 128, 255];
-    const vf = viewfinder(shot);
+    const screen = screenRect(shot);
+    let calib = opts.calib || null;
+    if (calib && (calib.cols !== shot.cols || calib.rows !== shot.rows)) throw new Error('The calibration screenshot must be the same size as the app screenshot');
+    if (screen) { shot = shot.roi(new cv.Rect(...screen)); if (calib) calib = calib.roi(new cv.Rect(...screen)); }
+    let vf = viewfinder(shot), cal = null;
+    if (calib) {
+      cal = readCalibration(calib, vf.result.window_px);
+      if (screen) calib.delete();
+      if (!cal) throw new Error('The calibration grid is not visible inside the viewfinder');
+      const mapped = mapViewfinder(vf, cal, shot.cols, shot.rows);
+      vf.mask.delete(); vf = mapped;
+    }
     let img = image.clone(), subj = null, chosen = null;
     if (cropMode === 'auto') {
       const s = await subject(image);
@@ -509,11 +689,12 @@ figcaption span { font-size: 12px; color: var(--muted) }
     const small = new cv.Mat(); cv.resize(img, small, new cv.Size(w, h), 0, 0, cv.INTER_AREA);
     small.copyTo(out.roi(new cv.Rect(x0, y0, w, h)));
     small.delete(); img.delete(); vf.mask.delete();
-    return { output: out, report: { ...vf.result, screenshot_size: [shot.cols, shot.rows], placed_px: [x0, y0, w, h],
+    if (screen) shot.delete();
+    return { output: out, report: { ...vf.result, screen_crop_px: screen, screenshot_size: [out.cols, out.rows], placed_px: [x0, y0, w, h],
       scale: Math.round(s * 10000) / 10000, subject: subj, subject_box: chosen, rotated_deg: rotate } };
   }
 
-  return { viewfinder, subject, cropTo, place, padfit, iou };
+  return { screenRect, viewfinder, calibrationGrid, readCalibration, mapViewfinder, subject, cropTo, place, padfit, iou };
 });
 
 </script>
@@ -521,7 +702,7 @@ figcaption span { font-size: 12px; color: var(--muted) }
 (() => {
   const $ = (id) => document.getElementById(id);
   const PAD = [128, 128, 128];
-  const S = { cv: null, core: null, shot: null, img: null, vf: null, subj: null, cands: [], sel: 0, crop: null,
+  const S = { cv: null, core: null, shot: null, shotRaw: null, screen: null, calib: null, cal: null, vf0: null, img: null, vf: null, subj: null, cands: [], sel: 0, crop: null,
     rot90: 0, fine: 0, size: 0.92, cx: 0, cy: 0, base: 1, names: {}, mode: 'box', poly: null };
 
   const setMsg = (t) => { $('msg').textContent = t || ''; };
@@ -561,7 +742,11 @@ figcaption span { font-size: 12px; color: var(--muted) }
     try { c = await toCanvas(blob, kind === 'img' ? 2560 : 0); }
     catch { setMsg('That file is not an image this browser can read. Use PNG or JPEG.'); return; }
     const url = c.toDataURL('image/jpeg', 0.6);
-    if (kind === 'shot') { S.shot = c; $('thumbShot').src = url; $('nameShot').textContent = name; }
+    if (kind === 'shot') { S.shot = c; S.shotRaw = [c.width, c.height]; S.calib = null; $('thumbCal').removeAttribute('src'); $('nameCal').textContent = 'Grid visible in the viewfinder'; $('thumbShot').src = url; $('nameShot').textContent = name; }
+    else if (kind === 'calib') {
+      if (!S.shotRaw || c.width !== S.shotRaw[0] || c.height !== S.shotRaw[1]) { setMsg('The calibration screenshot must be the same size as the app screenshot. Take both on the same device.'); return; }
+      S.calib = c; $('thumbCal').src = url; $('nameCal').textContent = name;
+    }
     else { S.img = c; $('thumbImg').src = url; $('nameImg').textContent = name; }
     if (!isExample) $('exampleTag').hidden = true;
     setMsg('');
@@ -573,7 +758,7 @@ figcaption span { font-size: 12px; color: var(--muted) }
     await setInput('shot', a, 'Example: test app, tint window', true);
     await setInput('img', b, 'Example: QR on a desk', true);
   }
-  for (const [k, drop, file] of [['shot', 'dropShot', 'fileShot'], ['img', 'dropImg', 'fileImg']]) {
+  for (const [k, drop, file] of [['shot', 'dropShot', 'fileShot'], ['img', 'dropImg', 'fileImg'], ['calib', 'dropCal', 'fileCal']]) {
     const d = $(drop), f = $(file);
     f.addEventListener('change', () => f.files[0] && setInput(k, f.files[0], f.files[0].name));
     d.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f.click(); } });
@@ -587,10 +772,21 @@ figcaption span { font-size: 12px; color: var(--muted) }
     if (!S.core) return;
     const cv = S.cv;
     try {
-      if ((kind === 'shot' || !S.vf) && S.shot) {
-        if (S.vf) S.vf.mask.delete();
-        const m = cv.imread(S.shot); S.vf = S.core.viewfinder(m); m.delete();
+      if ((kind === 'shot' || !S.vf0) && S.shot) {
+        if (S.vf && S.vf !== S.vf0) S.vf.mask.delete();
+        if (S.vf0) S.vf0.mask.delete();
+        S.vf = S.vf0 = null;
+        const raw = cv.imread(S.shot); const screen = S.core.screenRect(raw); raw.delete();
+        S.screen = screen;
+        if (screen) {
+          const [x, y, w, h] = screen, c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(S.shot, x, y, w, h, 0, 0, w, h);
+          S.shot = c; $('thumbShot').src = c.toDataURL('image/jpeg', 0.6);
+          setMsg('Removed the phone frame around the screenshot. The output is the size of the screen inside it.');
+        }
+        const m = cv.imread(S.shot); S.vf0 = S.vf = S.core.viewfinder(m); m.delete();
       }
+      if (kind === 'shot' || kind === 'calib') applyCalibration();
       if ((kind === 'img' || !S.subj) && S.img) {
         engine('Finding subject…');
         const m = cv.imread(S.img); const s = await S.core.subject(m); m.delete();
@@ -610,6 +806,30 @@ figcaption span { font-size: 12px; color: var(--muted) }
     } catch (e) { engine('Ready', true); setMsg('Analysis failed: ' + e.message); }
     renderAll();
   }
+  function applyCalibration() {
+    const cv = S.cv;
+    if (S.vf && S.vf !== S.vf0) S.vf.mask.delete();
+    S.vf = S.vf0; S.cal = null;
+    $('gridBtn').disabled = !S.shot; $('calClear').hidden = !S.calib;
+    if (!S.calib || !S.vf0) return;
+    const full = cv.imread(S.calib), m = S.screen ? full.roi(new cv.Rect(...S.screen)) : full;
+    const cal = S.core.readCalibration(m, S.vf0.result.window_px);
+    if (m !== full) m.delete(); full.delete();
+    if (!cal) { setMsg('Could not find the grid inside the viewfinder. Check that the grid shows in the viewfinder (on Android, turn on Camera Preview).'); return; }
+    S.cal = cal; S.vf = S.core.mapViewfinder(S.vf0, cal, S.shot.width, S.shot.height);
+    const [, y0, , y1] = cal.window_frac;
+    setMsg(`Calibrated: the viewfinder shows ${Math.round(y0 * 100)}% to ${Math.round(y1 * 100)}% of the image height. The subject goes there.`);
+  }
+  $('gridBtn').addEventListener('click', () => {
+    if (!S.shot) return;
+    const g = S.core.calibrationGrid(S.shot.width, S.shot.height), c = document.createElement('canvas');
+    S.cv.imshow(c, g); g.delete();
+    c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `padfit-calibration-grid_${c.width}x${c.height}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png');
+  });
+  $('calClear').addEventListener('click', () => {
+    S.calib = null; $('thumbCal').removeAttribute('src'); $('nameCal').textContent = 'Grid visible in the viewfinder';
+    applyCalibration(); setMsg(''); if (S.crop) autoFit(); renderAll();
+  });
   const nice = (k) => ({ foreground: 'Foreground', saliency: 'Salient area', document: 'Document', manual: 'Your box', lasso: 'Your shape', whole: 'Whole image' }[k] || k);
 
   function buildChips() {
@@ -684,8 +904,8 @@ figcaption span { font-size: 12px; color: var(--muted) }
     ctx.save(); ctx.globalAlpha = alpha; ctx.translate(S.cx, S.cy); ctx.rotate(angle() * Math.PI / 180);
     ctx.imageSmoothingQuality = 'high'; ctx.drawImage(S.crop, -w / 2, -h / 2, w, h); ctx.restore();
   }
-  function outline(ctx, lw) {
-    const h = S.vf.hull; if (!h || h.length < 6) return;
+  function outline(ctx, lw, vf = S.vf) {
+    const h = vf.hull; if (!h || h.length < 6) return;
     ctx.save(); ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--guide').trim() || '#19c25c';
     ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(h[0], h[1]);
     for (let i = 2; i < h.length; i += 2) ctx.lineTo(h[i], h[i + 1]);
@@ -701,7 +921,7 @@ figcaption span { font-size: 12px; color: var(--muted) }
     const cs = $('cShot'), ci = $('cImg'), co = $('cOut'), cc = $('cCheck');
     if (S.shot) {
       cs.width = S.shot.width; cs.height = S.shot.height; const x = cs.getContext('2d'); x.drawImage(S.shot, 0, 0);
-      if (S.vf) outline(x, lw(cs));
+      if (S.vf0) outline(x, lw(cs), S.vf0);
     }
     if (S.img) {
       ci.width = S.img.width; ci.height = S.img.height; const x = ci.getContext('2d'); x.drawImage(S.img, 0, 0);
@@ -721,6 +941,7 @@ figcaption span { font-size: 12px; color: var(--muted) }
       x.drawImage(S.shot, 0, 0); drawSubject(x, 0.85); outline(x, lw(cc));
       $('save').disabled = false;
     }
+    $('checkNote').textContent = S.cal ? 'Calibrated: the subject sits where the app reads the image, so it can sit outside the box here. Drag to move' : 'Output over the screenshot. Drag to move';
     status();
   }
   function status() {
@@ -729,6 +950,7 @@ figcaption span { font-size: 12px; color: var(--muted) }
     if (S.vf) {
       const r = S.vf.result, ok = r.confidence >= 0.6;
       pill(`viewfinder: ${r.mode} · ${r.shape} · confidence ${r.confidence.toFixed(2)}`, ok ? 'ok' : 'warn');
+      if (S.cal) pill(`calibrated: image ${Math.round(S.cal.window_frac[1] * 100)}–${Math.round(S.cal.window_frac[3] * 100)}% high · ${S.cal.confidence}`, S.cal.confidence === 'low' ? 'warn' : 'ok');
       if (!ok) pill('Low confidence: check the green line, or use the two-gradient method', 'warn');
     }
     if (S.subj) {
