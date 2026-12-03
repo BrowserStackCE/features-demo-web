@@ -17,7 +17,7 @@ on:
 
 jobs:
   android-e2e:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: self-hosted
     env:
       BROWSERSTACK_LOCAL: ${{ inputs.localTesting }}
       FEATURES: ""

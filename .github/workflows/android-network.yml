@@ -17,7 +17,7 @@ on:
 
 jobs:
   android-network:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: self-hosted
     env:
       BROWSERSTACK_LOCAL: ${{ inputs.localTesting }}
       FEATURES: network
