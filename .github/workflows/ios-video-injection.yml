@@ -17,7 +17,7 @@ on:
 
 jobs:
   ios-video-injection:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     env:
       BROWSERSTACK_USERNAME: ${{ inputs.username }}
       BROWSERSTACK_ACCESS_KEY: ${{ inputs.accessKey }}
