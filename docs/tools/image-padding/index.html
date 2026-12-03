@@ -1,16 +1,17 @@
 <!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>PadFit</title>
+<title>Image Padding Tool</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: control rail on the left, four inspection views (screen, image, output, check) on the right; stacks on phones. */
+/* One screen, no scrolling: a stepper on the left, then three views. Each view holds the controls that act on it. */
 :root {
   /* Matches the demo site theme: Inter, gray-50 page, white cards, violet-600 accent */
   --bg: #f9fafb; --panel: #ffffff; --fg: #111827; --muted: #6b7280; --line: #e5e7eb;
-  --accent: #7c3aed; --accent-hover: #6d28d9; --accent-soft: #f5f3ff; --accent-ink: #ffffff; --guide: #19c25c; --warn: #b45309; --warn-bg: #fffbeb; --well: #f3f4f6;
+  --accent: #7c3aed; --accent-hover: #6d28d9; --accent-soft: #f5f3ff; --accent-ink: #ffffff; --guide: #16a34a; --warn: #b45309; --warn-bg: #fffbeb; --well: #f3f4f6;
   --display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --nav: 56px;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #111827; --panel: #1f2937; --fg: #f3f4f6; --muted: #9ca3af; --line: #374151;
@@ -19,64 +20,123 @@
   --bg: #111827; --panel: #1f2937; --fg: #f3f4f6; --muted: #9ca3af; --line: #374151;
   --accent: #a78bfa; --accent-hover: #c4b5fd; --accent-soft: #2e2150; --accent-ink: #1e1b4b; --guide: #3fe07f; --warn: #fbbf24; --warn-bg: #3a2e10; --well: #0b1220; color-scheme: dark }
 * { box-sizing: border-box }
-body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body); -webkit-font-smoothing: antialiased }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--body); -webkit-font-smoothing: antialiased }
 .topnav { background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 50 }
-.topnav div { max-width: 1480px; margin: 0 auto; padding: 0 40px; height: 64px; display: flex; align-items: center; gap: 12px; font-size: 14px }
+.topnav > div { max-width: 1680px; margin: 0 auto; padding: 0 20px; height: var(--nav); display: flex; align-items: center; gap: 12px; font-size: 14px }
 .topnav a { color: var(--muted); text-decoration: none; display: flex; align-items: center; gap: 4px }
 .topnav a:hover { color: var(--fg) }
 .topnav .sep { color: var(--line) }
-.topnav b { font-weight: 600 }
+.topnav b { font-weight: 600; font-size: 18px }
 .topnav img { width: 24px; height: 24px; display: block }
-.wrap { max-width: 1440px; margin: 0 auto; padding-inline: 20px; padding-block: 32px 40px; display: grid; gap: 18px }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px }
-h1 { font: 700 24px/1.2 var(--display); margin: 0 }
-.tag { color: var(--muted); margin: 0; max-width: 70ch }
 .engine { margin-left: auto; font: 500 12px var(--mono); color: var(--muted); display: flex; align-items: center; gap: 8px }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn) }
 .engine.ready .dot { background: var(--accent) }
-.main { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; align-items: start }
-@media (max-width: 900px) { .main { grid-template-columns: 1fr } }
-.rail { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: grid; gap: 18px }
-.group { display: grid; gap: 8px }
-.label { font: 600 11px var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted) }
-.drop { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: center; border: 2px dashed var(--line); border-radius: 12px; padding: 8px; cursor: pointer; background: var(--bg) }
-.drop:hover, .drop.over, .drop:focus-visible { border-color: var(--accent); outline: none }
-.drop img { width: 52px; height: 52px; object-fit: cover; border-radius: 4px; background: var(--well) }
-.drop b { display: block; font-weight: 600 }
-.drop span { font-size: 12px; color: var(--muted); overflow-wrap: anywhere }
-.chips { display: flex; flex-wrap: wrap; gap: 6px }
-.chip { font: 500 12px var(--body); border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 999px; padding: 4px 10px; cursor: pointer }
+
+.wrap { max-width: 1680px; margin: 0 auto; padding: 16px 20px; height: calc(100vh - var(--nav)); display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px }
+
+/* stepper: only the current step shows its details */
+.guide { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding-top: 4px }
+.guide h1 { font: 700 18px/1.25 var(--display); margin: 0 }
+.guide > p { margin: 0; color: var(--muted); font-size: 13px }
+.steps { list-style: none; margin: 0; padding: 0; display: grid }
+.step { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 12px; position: relative; padding-bottom: 12px }
+.step:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 2px; background: var(--line) }
+.step.done:not(:last-child)::before { background: var(--guide) }
+.num { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); background: var(--panel); color: var(--muted); font: 700 13px/24px var(--body); text-align: center }
+.num i { font-style: normal }
+.step.active .num { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 4px var(--accent-soft) }
+.step.done .num { border-color: var(--guide); background: var(--guide); color: #fff }
+.step.done .num::before { content: "✓" }
+.step.done .num i { display: none }
+.step b { font: 600 14px/28px var(--body); color: var(--muted) }
+.step.active b { color: var(--fg); font-size: 15px }
+.step .more { grid-column: 2; display: none; gap: 6px; font-size: 13px; color: var(--muted) }
+.step.active .more, .step.open .more { display: grid }
+.step b { cursor: pointer }
+.step b:hover { color: var(--accent) }
+.step b::after { content: "\00a0\00a0▸"; font-size: 16px; line-height: 1; color: var(--muted) }
+.step.active b::after, .step.open b::after { content: "\00a0\00a0▾" }
+.step.skipped .num { border-style: dashed }
+.step.skipped .num::before { content: "–" }
+.step.skipped .num i { display: none }
+.step.skipped b { text-decoration: line-through; text-decoration-color: var(--line) }
+.step .more p { margin: 0 }
+.step a { color: var(--accent) }
+.step .again { grid-column: 2; justify-self: start; display: none }
+.step.done .again { display: block }
+.alt { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.5; color: var(--fg); display: grid; gap: 6px }
+.alt p { margin: 0 }
+.alt ul { margin: 0; padding-left: 18px }
+.alt .linkbtn { justify-self: start }
+.alt a { color: var(--accent) }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer }
+
+/* controls */
+.chips { display: flex; flex-wrap: wrap; gap: 4px }
+.chip { font: 500 12px var(--body); border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px; padding: 2px 9px; cursor: pointer }
 .chip:hover { border-color: var(--accent) }
-.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
-.chip:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
-.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center }
-button { font: 600 13px var(--body); border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 8px 12px; cursor: pointer }
+.chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent) }
+.chip:focus-visible, button:focus-visible, input:focus-visible, .well:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+button { font: 600 13px var(--body); border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); padding: 6px 11px; cursor: pointer }
 button:hover:not(:disabled) { background: var(--well) }
-button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); width: 100%; padding: 10px 12px }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
 button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover) }
+button.small { font: 500 12px var(--body); padding: 2px 8px; border-radius: 8px }
 button:disabled { opacity: 0.5; cursor: default }
-input[type=range] { width: 100%; accent-color: var(--accent) }
-.val { font: 500 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums }
-.hint { font-size: 12px; color: var(--muted); margin: 0 }
-.views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
-@media (max-width: 1200px) { .views { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
-@media (max-width: 520px) { .views { grid-template-columns: 1fr } }
-figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 8px; min-width: 0; align-content: start }
-figcaption { display: grid; gap: 2px }
-figcaption b { font: 600 13px var(--body) }
+input[type=range] { width: 90px; accent-color: var(--accent) }
+.val { font: 500 11px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 3.5ch }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12px; color: var(--muted) }
+.tool { display: flex; align-items: center; gap: 5px }
+.tools[aria-disabled="true"] { opacity: 0.45; pointer-events: none }
+
+/* views */
+.views { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; min-height: 0 }
+#figShot .well { flex: 1; width: 200px; border-radius: 18px; background: var(--well) }
+#figShot .well.has { border: 2px solid var(--fg); background: #000 }
+#figShot figcaption, #figShot .status { max-width: 100%; width: 0; min-width: 100% }
+figure { margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px }
+figcaption { display: flex; align-items: center; gap: 8px; min-height: 30px }
+figcaption div { display: grid; min-width: 0 }
+figcaption b { font: 600 14px var(--body) }
 figcaption span { font-size: 12px; color: var(--muted) }
-.well { background: var(--well); border-radius: 12px; display: grid; place-items: center; height: min(62vh, 560px); overflow: hidden; position: relative }
-.well canvas { max-width: 100%; max-height: 100%; display: block; touch-action: none }
-#checkView canvas { cursor: grab }
-#checkView canvas.dragging { cursor: grabbing }
-#imageView canvas { cursor: crosshair }
-.status { display: flex; flex-wrap: wrap; gap: 8px }
-.pill { font: 500 12px var(--mono); border-radius: 999px; padding: 3px 10px; background: var(--panel); border: 1px solid var(--line) }
-.pill.ok { border-color: var(--accent); color: var(--accent) }
-.pill.warn { border-color: var(--warn); color: var(--warn); background: var(--warn-bg) }
-.example { font: 600 11px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--warn) }
-.msg { font-size: 13px; color: var(--warn); margin: 0; min-height: 1.2em }
-@media (prefers-reduced-motion: no-preference) { .pill, .chip, button { transition: background .15s, border-color .15s } }
+figcaption button { margin-left: auto; flex: none }
+.status { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 12px; color: var(--muted) }
+.status:empty { display: none }
+.status li { display: flex; gap: 6px; align-items: flex-start }
+.status li::before { flex: none; width: 15px; height: 15px; margin-top: 1px; border-radius: 50%; font: 700 10px/15px var(--body); text-align: center; content: "i"; background: var(--well); color: var(--muted) }
+.status li.ok { color: var(--fg) }
+.status li.ok::before { content: "✓"; background: var(--guide); color: #fff }
+.status li.warn { color: var(--warn) }
+.status li.warn::before { content: "!"; background: var(--warn); color: #fff }
+.well { flex: 1; background: var(--well); border-radius: 10px; display: grid; place-items: center; min-height: 0; overflow: hidden; position: relative }
+.well canvas { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; display: block; touch-action: none }
+.well:not(.has) canvas { display: none }
+.empty { display: grid; justify-items: center; gap: 6px; padding: 16px; text-align: center; color: var(--muted); font-size: 12px; pointer-events: none }
+.empty b { color: var(--fg); font-size: 14px }
+.empty svg { color: var(--accent) }
+.well.has .empty { display: none }
+.upload { cursor: pointer; border: 2px dashed var(--line) }
+.upload.has { border-style: solid; border-color: transparent }
+.upload:hover, .upload.over { border-color: var(--accent) }
+.upload.next { border-color: var(--accent); background: var(--accent-soft) }
+.upload.has.over { border-style: dashed }
+.replace { position: absolute; inset: auto 8px 8px; z-index: 1; padding: 5px 8px; border-radius: 8px; background: rgba(17, 24, 39, 0.78); color: #fff; font-size: 12px; text-align: center; pointer-events: none; opacity: 0 }
+#wellShot.has:hover .replace, #wellShot.has:focus-visible .replace { opacity: 1 }
+.hintbar { position: absolute; inset: auto 50% 10px auto; transform: translateX(50%); z-index: 1; white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: rgba(17, 24, 39, 0.72); color: #fff; font: 500 12px var(--body); pointer-events: none }
+.well:not(.has) .hintbar { display: none }
+#wellOut canvas { cursor: grab }
+#wellOut canvas.dragging { cursor: grabbing }
+#wellImg.has canvas { cursor: crosshair }
+
+@media (max-width: 1100px) {
+  .wrap { height: auto; grid-template-columns: 1fr }
+  .views { grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr) }
+  #figOut { grid-column: 1 / -1 }
+  #figShot .well { width: auto !important }
+  .well { min-height: 55vh }
+}
+@media (max-width: 560px) { .views { grid-template-columns: 1fr } }
+@media (prefers-reduced-motion: no-preference) { .chip, button, .replace, .num, .upload { transition: background .15s, border-color .15s, opacity .15s, box-shadow .15s } }
 </style>
 
 <nav class="topnav">
@@ -84,77 +144,77 @@ figcaption span { font-size: 12px; color: var(--muted) }
     <img src="../../assets/bstack_logo.svg" alt="BrowserStack logo">
     <a href="../../index.html"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>All demos</a>
     <span class="sep">|</span>
-    <b>PadFit · Image Padding</b>
+    <b>Image Padding Tool</b>
+    <div class="engine" id="engine"><span class="dot"></span><span id="engineText">Loading engine…</span></div>
   </div>
 </nav>
-<div class="wrap">
-  <header>
-    <!-- <h1>PadFit</h1>
-    <p class="tag">Fit an image into an app's camera viewfinder, from one screenshot. The output has the screenshot's size, ready for image injection. Images stay in this browser.</p> -->
-    <div class="engine" id="engine"><span class="dot"></span><span id="engineText">Loading engine…</span></div>
-  </header>
 
-  <div class="main">
-    <aside class="rail">
-      <div class="group">
-        <div class="label">Inputs</div>
-        <label class="drop" id="dropShot" tabindex="0">
-          <img id="thumbShot" alt="">
-          <div><b>App screenshot</b><span id="nameShot">Camera screen open</span></div>
-          <input type="file" id="fileShot" accept="image/*" hidden>
-        </label>
-        <label class="drop" id="dropImg" tabindex="0">
-          <img id="thumbImg" alt="">
-          <div><b>Image to inject</b><span id="nameImg">Document, face, QR, anything</span></div>
-          <input type="file" id="fileImg" accept="image/*" hidden>
-        </label>
-        <span class="example" id="exampleTag" hidden>Example inputs loaded</span>
+<main class="wrap">
+  <aside class="guide" aria-label="How to use">
+    <h1>Make an image your app can scan</h1>
+    <p>Pads your image so the subject lands where the app's scanner reads the camera image.</p>
+    <ol class="steps">
+      <li class="step active" id="step1"><span class="num"><i>1</i></span><b role="button" tabindex="0">Download the calibration image</b>
+        <div class="more"><p>One image works for every app.</p><button class="primary" id="gridBtn">Download calibration image</button></div>
+        <button class="linkbtn again" id="gridAgain">Download again</button></li>
+      <li class="step" id="step2"><span class="num"><i>2</i></span><b role="button" tabindex="0">Inject it and take a screenshot</b>
+        <div class="more"><p>Inject the calibration image into the app and open its camera screen. On Android, turn on Camera Preview.</p>
+          <p>Then take a screenshot: Capture Screenshot in App Live, or <a href="https://www.browserstack.com/docs/app-automate/appium/advanced-features/take-screenshots?fw-lang=ruby" target="_blank" rel="noopener">takeScreenshot</a> in App Automate.</p>
+          <button id="haveShot">I have the screenshot</button></div></li>
+      <li class="step" id="step3"><span class="num"><i>3</i></span><b role="button" tabindex="0">Upload the screenshot</b>
+        <div class="more"><p>Click or drop it on the <strong>App screenshot</strong> panel.</p></div></li>
+      <li class="step" id="step4"><span class="num"><i>4</i></span><b role="button" tabindex="0">Upload the image you want to inject in the app</b>
+        <div class="more"><p>Click or drop it on the <strong>Image to inject</strong> panel. The tool finds the subject. To choose it yourself, draw a box on the image.</p></div></li>
+      <li class="step" id="step5"><span class="num"><i>5</i></span><b role="button" tabindex="0">Check, adjust and save</b>
+        <div class="more"><p>The subject must sit inside the green line in the <strong>Output</strong>. Drag to move it, scroll to resize.</p>
+          <p>Click <strong>Save</strong> and inject the saved image in your app.</p></div></li>
+    </ol>
+    <div class="alt">
+      <p><strong>Don't want to use the calibration image?</strong> Use a screenshot of the app's camera screen instead:</p>
+      <ul><li>App Live: Capture Screenshot</li><li>App Automate: <a href="https://www.browserstack.com/docs/app-automate/appium/advanced-features/take-screenshots?fw-lang=ruby" target="_blank" rel="noopener">takeScreenshot</a></li></ul>
+      <p>Then go to step 3.</p>
+      <p class="note">Note: the image goes in the box you see on screen. Some apps read a different part of the camera image, so the result may not scan.</p>
+      <button class="linkbtn" id="example">Try an example</button></div>
+  </aside>
+
+  <section class="views" aria-label="Work area">
+    <figure id="figShot"><figcaption><div><b>App Screenshot</b><span>As the app shows it</span></div></figcaption>
+      <div class="well upload" id="wellShot" tabindex="0" role="button" aria-label="Upload app screenshot">
+        <canvas id="cShot"></canvas>
+        <div class="empty"><svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+          <b>Upload screenshot</b><span>Click or drop</span></div>
+        <div class="replace">Click or drop to change</div>
+        <input type="file" id="fileShot" accept="image/*" hidden>
       </div>
-
-      <div class="group">
-        <div class="label">Subject</div>
-        <div class="chips" id="subjects"></div>
-        <div class="row"><span class="hint">Draw on the image view:</span>
+      <ul class="status" id="statusShot" aria-live="polite"></ul></figure>
+    <figure><figcaption><div><b>Image to inject</b><span>Green line = the subject</span></div><button class="small" id="changeImg" hidden>Change image</button></figcaption>
+      <div class="tools" id="imgTools" aria-disabled="true">
+        <div class="tool">Subject <div class="chips" id="subjects"></div></div>
+        <div class="tool">Draw
           <button class="chip" type="button" id="modeBox" aria-pressed="true">Box</button>
           <button class="chip" type="button" id="modeOval" aria-pressed="false">Oval</button>
           <button class="chip" type="button" id="modeFree" aria-pressed="false">Free shape</button></div>
       </div>
-
-      <div class="group">
-        <div class="label">Turn</div>
-        <div class="row">
-          <button id="rotL" title="Turn 90° counter-clockwise">↺ 90°</button>
-          <button id="rotR" title="Turn 90° clockwise">↻ 90°</button>
-          <span class="val" id="angleVal">0°</span>
-        </div>
-        <input type="range" id="fine" min="-45" max="45" step="0.5" value="0" autocomplete="off" aria-label="Fine angle">
+      <div class="well upload" id="wellImg" tabindex="0" role="button" aria-label="Upload image to inject">
+        <canvas id="cImg"></canvas>
+        <div class="empty"><svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+          <b>Upload image to inject</b><span>Click or drop a file: a document, face, QR code or any other image</span></div>
+        <div class="hintbar">Drag to mark the subject yourself</div>
+        <input type="file" id="fileImg" accept="image/*" hidden>
       </div>
-
-      <div class="group">
-        <div class="label">Size</div>
-        <input type="range" id="size" min="10" max="150" step="1" value="92" autocomplete="off" aria-label="Size, percent of the largest fit">
-        <span class="val" id="sizeVal">92% of largest fit</span>
-        <p class="hint">Drag on the check view to move. Scroll to resize.</p>
+      <ul class="status" id="statusImg" aria-live="polite"></ul></figure>
+    <figure id="figOut"><figcaption><div><b>Output</b><span id="outNote">The file to inject. Grey = padding</span></div><button class="primary small" id="save" disabled>Save</button></figcaption>
+      <div class="tools" id="outTools" aria-disabled="true">
+        <div class="tool">Turn <button class="small" id="rotL" title="Turn 90° counter-clockwise" aria-label="Turn 90 degrees counter-clockwise">↺</button><button class="small" id="rotR" title="Turn 90° clockwise" aria-label="Turn 90 degrees clockwise">↻</button>
+          <input type="range" id="fine" min="-45" max="45" step="0.5" value="0" autocomplete="off" aria-label="Fine angle"><span class="val" id="angleVal">0°</span></div>
+        <div class="tool">Size <input type="range" id="size" min="10" max="150" step="1" value="92" autocomplete="off" aria-label="Size, percent of the largest fit"><span class="val" id="sizeVal">92%</span></div>
+        <div class="tool"><button class="small" id="fit">Fit</button><button class="small" id="reset">Reset</button></div>
       </div>
-
-      <div class="group">
-        <div class="row"><button id="fit">Fit to viewfinder</button><button id="reset">Reset all</button></div>
-        <button class="primary" id="save" disabled>Save output PNG</button>
-        <p class="msg" id="msg" role="status"></p>
-      </div>
-    </aside>
-
-    <section class="group">
-      <div class="status" id="status"></div>
-      <div class="views">
-        <figure id="shotView"><figcaption><b>1 · Screenshot</b><span>Green line = viewfinder found</span></figcaption><div class="well"><canvas id="cShot"></canvas></div></figure>
-        <figure id="imageView"><figcaption><b>2 · Image to inject</b><span>Green line = subject. Drag to draw. Drag inside your shape to move it, scroll to resize</span></figcaption><div class="well"><canvas id="cImg"></canvas></div></figure>
-        <figure id="outView"><figcaption><b>3 · Output</b><span>Same size as the screenshot. Grey = padding</span></figcaption><div class="well"><canvas id="cOut"></canvas></div></figure>
-        <figure id="checkView"><figcaption><b>4 · Check</b><span>Output over the screenshot. Drag to move</span></figcaption><div class="well"><canvas id="cCheck"></canvas></div></figure>
-      </div>
-    </section>
-  </div>
-</div>
+      <ul class="status" id="status" aria-live="polite"></ul>
+      <div class="well" id="wellOut"><canvas id="cOut"></canvas><div class="empty"><span>The padded image shows here after both uploads.</span></div>
+        <div class="hintbar">✥ Drag to move · Scroll to resize</div></div></figure>
+  </section>
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/ort.wasm.min.js" integrity="sha384-IIbXcAhgJQi54B2BSFW89jOHuticITcB+QZcTVdOax8V9g6V4t9a3y6VoS0Psk+A" crossorigin="anonymous"></script>
 <script>
@@ -247,6 +307,37 @@ figcaption span { font-size: 12px; color: var(--muted) }
     return best;
   }
 
+  // A capture of the whole device (App Live's phone frame) has a thin dark ring around the screen.
+  // Returns the screen inside that ring as [x, y, w, h], or null when there is no such ring.
+  function screenRect(rgba) {
+    const gray = M(new cv.Mat()), dark = M(new cv.Mat());
+    cv.cvtColor(rgba, gray, cv.COLOR_RGBA2GRAY);
+    cv.threshold(gray, dark, 60, 255, cv.THRESH_BINARY_INV);
+    const W = gray.cols, H = gray.rows;
+    const { lab, comps } = components(dark, 8);
+    M(lab);
+    const ring = comps.find((c) => c.w >= 0.9 * W && c.h >= 0.9 * H && c.n < 0.25 * c.w * c.h);
+    let rect = null;
+    if (ring) {
+      const ringMask = M(new cv.Mat());
+      const id = M(new cv.Mat(H, W, cv.CV_32S, new cv.Scalar(ring.id)));
+      cv.inRange(lab, id, id, ringMask);
+      const cs = M(new cv.MatVector()), hier = M(new cv.Mat());
+      cv.findContours(ringMask, cs, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+      const phone = M(cv.Mat.zeros(H, W, cv.CV_8U));
+      cv.drawContours(phone, cs, -1, new cv.Scalar(255), -1);
+      const inside = M(new cv.Mat());
+      cv.subtract(phone, ringMask, inside);
+      if (cv.countNonZero(inside)) {
+        const b = cv.boundingRect(inside), edge = 0.01 * Math.min(W, H);
+        const framedAllSides = Math.min(b.x, b.y, W - b.x - b.width, H - b.y - b.height) >= edge;
+        if (framedAllSides && b.width >= 0.8 * ring.w && b.height >= 0.8 * ring.h) rect = [b.x + 1, b.y + 1, b.width - 2, b.height - 2];
+      }
+    }
+    free();
+    return rect;
+  }
+
   // returns {result, mask} where mask is a full-resolution 8U viewfinder mask (convex)
   function viewfinder(rgba) {
     const step = 2;
@@ -314,6 +405,164 @@ figcaption span { font-size: 12px; color: var(--muted) }
     const hull = Array.from(all.data32S);
     free();
     return { result, mask: up, hull };
+  }
+
+  // ---------- calibration: which part of the injected image the app shows in its viewfinder ----------
+  const GRID_STEP = 0.1, GRID_SIZE = [1080, 1920];
+
+  function calibrationGrid(W = GRID_SIZE[0], H = GRID_SIZE[1]) {
+    const g = new cv.Mat(H, W, cv.CV_8UC4), d = g.data;
+    for (let y = 0; y < H; y++) {
+      const r = Math.round(255 * y / (H - 1));
+      for (let x = 0; x < W; x++) {
+        const i = 4 * (y * W + x);
+        d[i] = r; d[i + 1] = Math.round(255 * x / (W - 1)); d[i + 2] = 255; d[i + 3] = 255;
+      }
+    }
+    const lw = Math.max(4, Math.round(0.012 * Math.min(W, H))), black = new cv.Scalar(0, 0, 0, 255);
+    const font = Math.min(W, H) / 900;
+    for (let k = 1; k * GRID_STEP < 1 - 1e-9; k++) {
+      const y = Math.round(k * GRID_STEP * H), x = Math.round(k * GRID_STEP * W);
+      cv.line(g, new cv.Point(0, y), new cv.Point(W, y), black, lw);
+      cv.line(g, new cv.Point(x, 0), new cv.Point(x, H), black, lw);
+      for (const lx of [0.02, 0.52]) cv.putText(g, `${k * 10}%`, new cv.Point(Math.round(lx * W), y - 2 * lw), cv.FONT_HERSHEY_SIMPLEX, font, black, Math.max(1, Math.round(font * 2)));
+    }
+    return g;
+  }
+
+  // One axis of the calibration screenshot. vals[p] is the colour ratio along the profile, dark[p] the share
+  // of dark pixels across it. Returns image fraction = a + s * p, p in screenshot pixels.
+  function fitAxis(vals, dark) {
+    const pts = vals.map((v, p) => [p, v]).filter(([, v]) => v !== null);
+    if (pts.length < 10) return null;
+    const n = pts.length, mx = pts.reduce((t, [p]) => t + p, 0) / n, my = pts.reduce((t, [, v]) => t + v, 0) / n;
+    let sxy = 0, sxx = 0;
+    for (const [p, v] of pts) { sxy += (p - mx) * (v - my); sxx += (p - mx) ** 2; }
+    let s = sxy / sxx, a = my - s * mx, lines = 0;
+    const centres = [];
+    for (let p = 0; p < dark.length;) {
+      if (dark[p] < 0.6) { p++; continue; }
+      let q = p; while (q < dark.length && dark[q] >= 0.6) q++;
+      if (p > 0 && q < dark.length) centres.push((p + q - 1) / 2);
+      p = q;
+    }
+    // Number the lines together, not one by one: they are evenly spaced, and only 1..9 tenths exist.
+    let marks = [];
+    if (centres.length >= 2) {
+      const gaps = centres.slice(1).map((c, i) => c - centres[i]).sort((p, q) => p - q), gap = gaps[gaps.length >> 1];
+      const idx = centres.map((c) => Math.round((c - centres[0]) / gap)), dir = Math.sign(s);
+      const last = 1 / GRID_STEP - 1, span = Math.max(...idx);
+      let k0 = Math.round(centres.reduce((t, c, j) => t + (a + s * c) / GRID_STEP - dir * idx[j], 0) / centres.length);
+      k0 = dir > 0 ? Math.min(Math.max(k0, 1), last - span) : Math.min(Math.max(k0, 1 + span), last);
+      marks = centres.map((c, j) => [c, (k0 + dir * idx[j]) * GRID_STEP]);
+    } else if (centres.length === 1) {
+      marks = [[centres[0], Math.round((a + s * centres[0]) / GRID_STEP) * GRID_STEP]];
+    }
+    if (marks.length >= 2) {
+      const lm = marks.length, cx = marks.reduce((t, [c]) => t + c, 0) / lm, cf = marks.reduce((t, [, f]) => t + f, 0) / lm;
+      let num = 0, den = 0;
+      for (const [c, f] of marks) { num += (c - cx) * (f - cf); den += (c - cx) ** 2; }
+      const sl = num / den;
+      if (Math.sign(sl) === Math.sign(s) && Math.abs(sl / s - 1) < 0.35) { s = sl; a = cf - s * cx; lines = lm; }
+    } else if (marks.length === 1) {
+      a = marks[0][1] - s * marks[0][0]; lines = 1;
+    }
+    return { a, s, lines };
+  }
+
+  // calib: RGBA screenshot of the app with the calibration grid injected and the camera preview on.
+  // win: [x, y, w, h] of the viewfinder in the same screenshot. Returns how screenshot pixels map to
+  // fractions of the injected image, or null when the grid is not visible in the viewfinder.
+  function readCalibration(calib, win) {
+    const [wx, wy, ww, wh] = win, ix = Math.round(0.04 * ww), iy = Math.round(0.04 * wh);
+    const x0 = wx + ix, y0 = wy + iy, x1 = wx + ww - ix, y1 = wy + wh - iy, W = calib.cols, d = calib.data;
+    const blues = [];
+    for (let y = y0; y < y1; y += 3) for (let x = x0; x < x1; x += 3) blues.push(d[4 * (y * W + x) + 2]);
+    blues.sort((p, q) => p - q);
+    const top = blues[Math.floor(0.9 * (blues.length - 1))] || 0;
+    if (top < 80) return null;
+    // Black lines are the zero point: this cancels a colour range shift or a dimmed preview.
+    const blacks = [[], [], []];
+    for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) {
+      const i = 4 * (y * W + x); if (d[i + 2] < 0.5 * top) { blacks[0].push(d[i]); blacks[1].push(d[i + 1]); blacks[2].push(d[i + 2]); }
+    }
+    const zero = blacks.map((a) => { if (!a.length) return 0; a.sort((p, q) => p - q); return a[a.length >> 1]; });
+    const rows = [], rowDark = [], cols = [], colDark = new Array(x1 - x0).fill(0), colN = new Array(x1 - x0).fill(0);
+    const colVals = Array.from({ length: x1 - x0 }, () => []);
+    const median = (a) => { if (a.length < 5) return null; a.sort((p, q) => p - q); return a[a.length >> 1]; };
+    for (let y = y0; y < y1; y++) {
+      const vs = []; let dk = 0, n = 0;
+      for (let x = x0; x < x1; x++) {
+        const i = 4 * (y * W + x), b = d[i + 2], c = x - x0;
+        n++; colN[c]++;
+        if (b < 0.5 * top) { dk++; colDark[c]++; continue; }
+        if (b < 0.7 * top) continue;
+        const span = b - zero[2];
+        vs.push((d[i] - zero[0]) / span);
+        if ((y & 1) === 0) colVals[c].push((d[i + 1] - zero[1]) / span);
+      }
+      rows.push(median(vs)); rowDark.push(dk / n);
+    }
+    for (let c = 0; c < colVals.length; c++) { cols.push(median(colVals[c])); colDark[c] /= colN[c]; }
+    const fy = fitAxis(rows, rowDark), fx = fitAxis(cols, colDark);
+    if (!fx || !fy) return null;
+    const toImgY = (p) => fy.a + fy.s * (p - y0), toImgX = (p) => fx.a + fx.s * (p - x0);
+    const wf = [toImgX(wx), toImgY(wy), toImgX(wx + ww), toImgY(wy + wh)];
+    return {
+      x: { a: fx.a - fx.s * x0, s: fx.s, lines: fx.lines }, y: { a: fy.a - fy.s * y0, s: fy.s, lines: fy.lines },
+      window_frac: [Math.min(wf[0], wf[2]), Math.min(wf[1], wf[3]), Math.max(wf[0], wf[2]), Math.max(wf[1], wf[3])].map((v) => Math.round(v * 1000) / 1000),
+      confidence: fx.lines >= 2 && fy.lines >= 2 ? 'high' : fx.lines && fy.lines ? 'medium' : 'low',
+    };
+  }
+
+  // The grid's blue-to-white colours, where the app shows the camera preview. Returns a mask of that area with
+  // the grid lines and labels filled in, or null when the screenshot has no grid.
+  function gridArea(rgba) {
+    const W = rgba.cols, H = rgba.rows, d = rgba.data;
+    const raw = M(cv.Mat.zeros(H, W, cv.CV_8U)), r = raw.data;
+    for (let p = 0, i = 0; p < W * H; p++, i += 4) {
+      const R = d[i], G = d[i + 1], B = d[i + 2];
+      if (B >= 100 && B - Math.min(R, G) >= 30 && B + 12 >= Math.max(R, G)) r[p] = 255;
+    }
+    const k = box(Math.max(4, Math.round(0.02 * Math.min(W, H)))), closed = M(new cv.Mat());
+    cv.morphologyEx(raw, closed, cv.MORPH_CLOSE, k); k.delete();
+    const cs = M(new cv.MatVector()), hier = M(new cv.Mat());
+    cv.findContours(closed, cs, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+    const area = cv.Mat.zeros(H, W, cv.CV_8U);
+    for (let i = 0; i < cs.size(); i++) if (cv.contourArea(cs.get(i)) >= 0.02 * W * H) cv.drawContours(area, cs, i, new cv.Scalar(255), -1);
+    free();
+    if (cv.countNonZero(area)) return area;
+    area.delete(); return null;
+  }
+
+  // One screenshot of the camera screen. When it shows the calibration grid, the grid is painted flat grey so
+  // it does not hide the viewfinder, and the grid tells which part of the injected image the viewfinder shows.
+  // Returns {vf, cal}: vf as viewfinder() returns it, cal as readCalibration() returns it or null.
+  function analyseShot(rgba) {
+    const area = gridArea(rgba);
+    if (area) {
+      const flat = rgba.clone(); flat.setTo(new cv.Scalar(128, 128, 128, 255), area); area.delete();
+      const vf = viewfinder(flat); flat.delete();
+      const cal = vf.result.mode === 'no-guide-found' ? null : readCalibration(rgba, vf.result.window_px);
+      const shown = (lo, hi) => Math.min(hi, 1) - Math.max(lo, 0);
+      const sane = cal && cal.confidence !== 'low' && shown(cal.window_frac[0], cal.window_frac[2]) > 0.05 && shown(cal.window_frac[1], cal.window_frac[3]) > 0.05;
+      if (sane) return { vf, cal };
+      vf.mask.delete();
+    }
+    return { vf: viewfinder(rgba), cal: null };
+  }
+
+  // Moves a viewfinder found on the screenshot to where the app reads it in an injected image of W x H.
+  function mapViewfinder(vf, cal, W, H) {
+    const sx = cal.x.s * W, ax = cal.x.a * W, sy = cal.y.s * H, ay = cal.y.a * H;
+    const T = M(cv.matFromArray(2, 3, cv.CV_64F, [sx, 0, ax, 0, sy, ay]));
+    const mask = new cv.Mat();
+    cv.warpAffine(vf.mask, mask, T, new cv.Size(W, H), cv.INTER_NEAREST, cv.BORDER_CONSTANT, new cv.Scalar(0));
+    free();
+    const hull = vf.hull.map((v, i) => Math.round(i % 2 ? ay + sy * v : ax + sx * v));
+    const [x0, y0, x1, y1] = cal.window_frac;
+    return { result: { ...vf.result, calibrated: true, calibration: cal.confidence, window_px: [x0 * W, y0 * H, (x1 - x0) * W, (y1 - y0) * H].map(Math.round), window_frac: cal.window_frac },
+      mask, hull };
   }
 
   // ---------- subject in the image to inject ----------
@@ -489,10 +738,15 @@ figcaption span { font-size: 12px; color: var(--muted) }
     return { cx, cy, s: lo * fill };
   }
 
-  // shot, image: RGBA cv.Mat. Returns {output: RGBA cv.Mat (caller deletes), report}
+  // shot, image: RGBA cv.Mat. Returns {output: RGBA cv.Mat (caller deletes), report}. When the screenshot shows the
+  // calibration grid, the output has the grid's size and the subject goes where the app reads the image.
   async function padfit(shot, image, opts = {}) {
     const fill = opts.fill ?? 0.92, rotate = opts.rotate ?? 0, cropMode = opts.crop ?? 'auto', pad = opts.pad ?? [128, 128, 128, 255];
-    const vf = viewfinder(shot);
+    const screen = screenRect(shot);
+    if (screen) shot = shot.roi(new cv.Rect(...screen));
+    let { vf, cal } = analyseShot(shot);
+    const [OW, OH] = cal ? GRID_SIZE : [shot.cols, shot.rows];
+    if (cal) { const mapped = mapViewfinder(vf, cal, OW, OH); vf.mask.delete(); vf = mapped; }
     let img = image.clone(), subj = null, chosen = null;
     if (cropMode === 'auto') {
       const s = await subject(image);
@@ -505,15 +759,16 @@ figcaption span { font-size: 12px; color: var(--muted) }
     const { cx, cy, s } = place(vf.mask, img.cols, img.rows, fill);
     const w = Math.max(1, Math.round(img.cols * s)), h = Math.max(1, Math.round(img.rows * s));
     const x0 = Math.round(cx - w / 2), y0 = Math.round(cy - h / 2);
-    const out = new cv.Mat(shot.rows, shot.cols, cv.CV_8UC4, new cv.Scalar(...pad));
+    const out = new cv.Mat(OH, OW, cv.CV_8UC4, new cv.Scalar(...pad));
     const small = new cv.Mat(); cv.resize(img, small, new cv.Size(w, h), 0, 0, cv.INTER_AREA);
     small.copyTo(out.roi(new cv.Rect(x0, y0, w, h)));
     small.delete(); img.delete(); vf.mask.delete();
-    return { output: out, report: { ...vf.result, screenshot_size: [shot.cols, shot.rows], placed_px: [x0, y0, w, h],
+    if (screen) shot.delete();
+    return { output: out, report: { ...vf.result, screen_crop_px: screen, calibrated: !!cal, output_size: [out.cols, out.rows], placed_px: [x0, y0, w, h],
       scale: Math.round(s * 10000) / 10000, subject: subj, subject_box: chosen, rotated_deg: rotate } };
   }
 
-  return { viewfinder, subject, cropTo, place, padfit, iou };
+  return { GRID_SIZE, screenRect, viewfinder, analyseShot, calibrationGrid, readCalibration, mapViewfinder, subject, cropTo, place, padfit, iou };
 });
 
 </script>
@@ -521,10 +776,11 @@ figcaption span { font-size: 12px; color: var(--muted) }
 (() => {
   const $ = (id) => document.getElementById(id);
   const PAD = [128, 128, 128];
-  const S = { cv: null, core: null, shot: null, img: null, vf: null, subj: null, cands: [], sel: 0, crop: null,
-    rot90: 0, fine: 0, size: 0.92, cx: 0, cy: 0, base: 1, names: {}, mode: 'box', poly: null };
+  const S = { cv: null, core: null, shot: null, screen: null, cal: null, vf0: null, img: null, imgName: '', vf: null, subj: null, cands: [], sel: 0, crop: null,
+    rot90: 0, fine: 0, size: 0.92, cx: 0, cy: 0, base: 1, mode: 'box', poly: null };
 
-  const setMsg = (t) => { $('msg').textContent = t || ''; };
+  let note = '';
+  const setMsg = (t) => { note = t || ''; status(); };
   const engine = (t, ok) => { $('engineText').textContent = t; $('engine').classList.toggle('ready', !!ok); };
 
   function loadScript(src) {
@@ -544,7 +800,7 @@ figcaption span { font-size: 12px; color: var(--muted) }
       const b64 = (await (await fetch('u2netp.onnx.b64.txt')).text()).trim(); const bin = atob(b64); const model = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) model[i] = bin.charCodeAt(i);
       S.cv = cv; S.core = PadFitCore(cv, ort, model);
       engine('Ready', true);
-      await loadExample();
+      if (S.shot || S.img) await analyse(S.img ? 'img' : 'shot');
     } catch (e) { engine('Engine failed'); setMsg(e.message + '. Reload the page to try again.'); }
   }
 
@@ -556,47 +812,69 @@ figcaption span { font-size: 12px; color: var(--muted) }
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
     return c;
   }
-  async function setInput(kind, blob, name, isExample) {
+  async function setInput(kind, blob, name) {
     let c;
     try { c = await toCanvas(blob, kind === 'img' ? 2560 : 0); }
     catch { setMsg('That file is not an image this browser can read. Use PNG or JPEG.'); return; }
-    const url = c.toDataURL('image/jpeg', 0.6);
-    if (kind === 'shot') { S.shot = c; $('thumbShot').src = url; $('nameShot').textContent = name; }
-    else { S.img = c; $('thumbImg').src = url; $('nameImg').textContent = name; }
-    if (!isExample) $('exampleTag').hidden = true;
+    if (kind === 'shot') { S.shot = c; $('wellShot').classList.add('has'); $('wellShot').setAttribute('aria-label', 'Change app screenshot'); }
+    else { S.img = c; S.imgName = name; S.subj = null; $('wellImg').classList.add('has'); $('changeImg').hidden = false; }
+    saved = false;
     setMsg('');
     await analyse(kind);
   }
-  async function loadExample() {
+  $('example').addEventListener('click', async () => {
     const [a, b] = await Promise.all(['example-screen.png', 'example-image.png'].map(async (f) => (await fetch(f)).blob()));
-    $('exampleTag').hidden = false;
-    await setInput('shot', a, 'Example: test app, tint window', true);
-    await setInput('img', b, 'Example: QR on a desk', true);
-  }
-  for (const [k, drop, file] of [['shot', 'dropShot', 'fileShot'], ['img', 'dropImg', 'fileImg']]) {
-    const d = $(drop), f = $(file);
-    f.addEventListener('change', () => f.files[0] && setInput(k, f.files[0], f.files[0].name));
+    await setInput('shot', a, 'example screen');
+    await setInput('img', b, 'example-qr');
+    setMsg('Example loaded: a normal screenshot of a test app and a QR code on a desk.');
+  });
+  for (const [k, well, file] of [['shot', 'wellShot', 'fileShot'], ['img', 'wellImg', 'fileImg']]) {
+    const d = $(well), f = $(file);
+    f.addEventListener('change', () => { if (f.files[0]) setInput(k, f.files[0], f.files[0].name); f.value = ''; });
+    d.addEventListener('click', () => { if (k === 'shot' || !S.img) f.click(); });
     d.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f.click(); } });
     d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('over'); });
     d.addEventListener('dragleave', () => d.classList.remove('over'));
     d.addEventListener('drop', (e) => { e.preventDefault(); d.classList.remove('over'); const x = e.dataTransfer.files[0]; if (x) setInput(k, x, x.name); });
   }
+  $('changeImg').addEventListener('click', () => $('fileImg').click());
 
   // ---------- analysis ----------
+  const outSize = () => (S.cal ? S.core.GRID_SIZE : [S.shot.width, S.shot.height]);
+  function dropViewfinder() {
+    if (S.vf && S.vf !== S.vf0) S.vf.mask.delete();
+    if (S.vf0) S.vf0.mask.delete();
+    S.vf = S.vf0 = null; S.cal = null;
+  }
   async function analyse(kind) {
     if (!S.core) return;
     const cv = S.cv;
     try {
-      if ((kind === 'shot' || !S.vf) && S.shot) {
-        if (S.vf) S.vf.mask.delete();
-        const m = cv.imread(S.shot); S.vf = S.core.viewfinder(m); m.delete();
+      if (kind === 'shot' && S.shot) {
+        dropViewfinder();
+        const raw = cv.imread(S.shot); const screen = S.core.screenRect(raw); raw.delete();
+        S.screen = screen;
+        const notes = [];
+        if (screen) {
+          const [x, y, w, h] = screen, c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(S.shot, x, y, w, h, 0, 0, w, h);
+          S.shot = c; notes.push('Removed the phone frame around the screenshot.');
+        }
+        const m = cv.imread(S.shot); const a = S.core.analyseShot(m); m.delete();
+        S.vf0 = a.vf; S.cal = a.cal;
+        if (S.cal) {
+          const [GW, GH] = S.core.GRID_SIZE;
+          S.vf = S.core.mapViewfinder(S.vf0, S.cal, GW, GH);
+          const [, y0, , y1] = S.cal.window_frac;
+          notes.push(`Calibration image found: the viewfinder shows ${Math.round(y0 * 100)}% to ${Math.round(y1 * 100)}% of the image height. The output puts the subject there.`);
+        } else S.vf = S.vf0;
+        setMsg(notes.join(' '));
       }
-      if ((kind === 'img' || !S.subj) && S.img) {
+      if (kind === 'img' && S.img) {
         engine('Finding subject…');
         const m = cv.imread(S.img); const s = await S.core.subject(m); m.delete();
         engine('Ready', true);
         S.subj = s;
-        const W = S.img.width, H = S.img.height;
         const seen = []; S.cands = [];
         const add = (b, label) => { if (seen.some((x) => S.core.iou(x, b) > 0.9)) return; seen.push(b); S.cands.push({ b, label }); };
         if (s.chosen) add(s.chosen, 'Auto · ' + nice(s.chosen.kind));
@@ -606,10 +884,48 @@ figcaption span { font-size: 12px; color: var(--muted) }
         buildChips(); makeCrop();
         S.rot90 = 0; S.fine = 0; S.size = 0.92; syncControls();
       }
-      if (S.shot && S.img) autoFit();
+      if (S.vf && S.crop) autoFit();
     } catch (e) { engine('Ready', true); setMsg('Analysis failed: ' + e.message); }
     renderAll();
   }
+  // Inside a claude.ai artifact a link download is blocked, so use its downloads capability there.
+  async function saveBlob(blob, filename) {
+    const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+    if (dl) { await dl.save({ filename, data: blob }); return; }
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = filename; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+  const GRID_SIZE = [1080, 1920], GRID_STEP = 0.1;
+  // Same pixels as core.calibrationGrid, drawn without OpenCV so it works before the engine loads.
+  function calibrationGrid() {
+    const [W, H] = GRID_SIZE, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d'), img = ctx.createImageData(W, H), d = img.data;
+    for (let y = 0; y < H; y++) {
+      const r = Math.round(255 * y / (H - 1));
+      for (let x = 0; x < W; x++) {
+        const i = 4 * (y * W + x);
+        d[i] = r; d[i + 1] = Math.round(255 * x / (W - 1)); d[i + 2] = 255; d[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const lw = Math.max(4, Math.round(0.012 * Math.min(W, H))), half = Math.floor(lw / 2), font = Math.min(W, H) / 900;
+    ctx.fillStyle = '#000'; ctx.font = `${Math.round(28 * font)}px Arial, sans-serif`;
+    for (let k = 1; k * GRID_STEP < 1 - 1e-9; k++) {
+      const y = Math.round(k * GRID_STEP * H), x = Math.round(k * GRID_STEP * W);
+      ctx.fillRect(0, y - half, W, lw); ctx.fillRect(x - half, 0, lw, H);
+      for (const lx of [0.02, 0.52]) ctx.fillText(`${k * 10}%`, Math.round(lx * W), y - 2 * lw);
+    }
+    return c;
+  }
+  const downloadGrid = () => {
+    gridSaved = true; steps();
+    const c = calibrationGrid();
+    c.toBlob((b) => saveBlob(b, `image-padding-calibration_${c.width}x${c.height}.png`).catch((e) => setMsg(e && e.code === 'declined' ? '' : 'Download failed: ' + (e && e.message || e))), 'image/png');
+  };
+  $('gridBtn').addEventListener('click', downloadGrid); $('gridAgain').addEventListener('click', downloadGrid);
+  $('haveShot').addEventListener('click', () => { shotTaken = true; steps(); });
   const nice = (k) => ({ foreground: 'Foreground', saliency: 'Salient area', document: 'Document', manual: 'Your box', lasso: 'Your shape', whole: 'Whole image' }[k] || k);
 
   function buildChips() {
@@ -635,15 +951,13 @@ figcaption span { font-size: 12px; color: var(--muted) }
       ctx.drawImage(S.img, -x0, -y0); S.crop = cnv; return;
     }
     const m = cv.imread(S.img);
-    let out;
-    if (c.kind === 'whole') out = m.clone();
-    else out = S.core.cropTo(m, c, c.kind === 'manual' ? 0 : 0.05);
+    const out = c.kind === 'whole' ? m.clone() : S.core.cropTo(m, c, c.kind === 'manual' ? 0 : 0.05);
     const cnv = document.createElement('canvas'); cv.imshow(cnv, out);
     m.delete(); out.delete();
     S.crop = cnv;
   }
 
-  // ---------- placement ----------
+  // ---------- placement (all in output pixels) ----------
   const angle = () => S.rot90 * 90 + S.fine;
   function bbox(w, h, deg) { const a = deg * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); return [w * c + h * s, w * s + h * c]; }
   function autoFit() {
@@ -677,37 +991,55 @@ figcaption span { font-size: 12px; color: var(--muted) }
     }
     return true;
   }
+  // Screenshot pixels per output pixel. With calibration the app shows image fraction a + s * p at screen pixel p.
+  function screenFromOutput() {
+    if (!S.cal) return { kx: 1, ky: 1, ox: 0, oy: 0 };
+    const [W, H] = outSize(), c = S.cal;
+    return { kx: 1 / (c.x.s * W), ky: 1 / (c.y.s * H), ox: -c.x.a / c.x.s, oy: -c.y.a / c.y.s };
+  }
 
   // ---------- rendering ----------
+  const guide = () => getComputedStyle(document.documentElement).getPropertyValue('--guide').trim() || '#19c25c';
   function drawSubject(ctx, alpha) {
     const w = S.crop.width * S.base * S.size, h = S.crop.height * S.base * S.size;
     ctx.save(); ctx.globalAlpha = alpha; ctx.translate(S.cx, S.cy); ctx.rotate(angle() * Math.PI / 180);
     ctx.imageSmoothingQuality = 'high'; ctx.drawImage(S.crop, -w / 2, -h / 2, w, h); ctx.restore();
   }
-  function outline(ctx, lw) {
-    const h = S.vf.hull; if (!h || h.length < 6) return;
-    ctx.save(); ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--guide').trim() || '#19c25c';
-    ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(h[0], h[1]);
-    for (let i = 2; i < h.length; i += 2) ctx.lineTo(h[i], h[i + 1]);
-    ctx.closePath(); ctx.stroke(); ctx.restore();
+  function hullPath(ctx, h) { ctx.beginPath(); ctx.moveTo(h[0], h[1]); for (let i = 2; i < h.length; i += 2) ctx.lineTo(h[i], h[i + 1]); ctx.closePath(); }
+  function outline(ctx, lw, vf) {
+    const h = vf.hull; if (!h || h.length < 6) return;
+    ctx.save(); ctx.strokeStyle = guide(); ctx.lineWidth = lw; hullPath(ctx, h); ctx.stroke(); ctx.restore();
   }
   function renderOutput(c) {
-    c.width = S.shot.width; c.height = S.shot.height;
+    [c.width, c.height] = outSize();
     const ctx = c.getContext('2d'); ctx.fillStyle = `rgb(${PAD.join(',')})`; ctx.fillRect(0, 0, c.width, c.height);
     if (S.crop) drawSubject(ctx, 1);
   }
+  // The check view shows the subject the way the app shows it: dim outside the viewfinder, clear inside it.
+  function renderCheck(c, lw) {
+    c.width = S.shot.width; c.height = S.shot.height; const x = c.getContext('2d');
+    x.drawImage(S.shot, 0, 0);
+    const t = screenFromOutput(), toScreen = () => x.setTransform(t.kx, 0, 0, t.ky, t.ox, t.oy);
+    x.save(); toScreen(); drawSubject(x, 0.3); x.restore();
+    const h = S.vf0.hull;
+    if (h && h.length >= 6) { x.save(); hullPath(x, h); x.clip(); toScreen(); drawSubject(x, 0.95); x.restore(); }
+    outline(x, lw, S.vf0);
+  }
   function renderAll() {
     const lw = (c) => Math.max(3, c.width / 150);
-    const cs = $('cShot'), ci = $('cImg'), co = $('cOut'), cc = $('cCheck');
-    if (S.shot) {
+    const cs = $('cShot'), ci = $('cImg'), co = $('cOut');
+    const ready = !!(S.shot && S.crop && S.vf);
+    sizeShot();
+    if (S.shot && ready) renderCheck(cs, lw(cs));
+    else if (S.shot) {
       cs.width = S.shot.width; cs.height = S.shot.height; const x = cs.getContext('2d'); x.drawImage(S.shot, 0, 0);
-      if (S.vf) outline(x, lw(cs));
+      if (S.vf0) outline(x, lw(cs), S.vf0);
     }
     if (S.img) {
       ci.width = S.img.width; ci.height = S.img.height; const x = ci.getContext('2d'); x.drawImage(S.img, 0, 0);
       const b = S.cands[S.sel] && S.cands[S.sel].b;
       if (b && b.kind !== 'whole') {
-        x.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--guide').trim(); x.lineWidth = lw(ci);
+        x.strokeStyle = guide(); x.lineWidth = lw(ci);
         if (b.pts) { x.beginPath(); b.pts.forEach(([px, py], i) => (i ? x.lineTo(px * ci.width, py * ci.height) : x.moveTo(px * ci.width, py * ci.height))); x.closePath(); x.stroke(); }
         else if (b.corners) { x.beginPath(); b.corners.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath(); x.stroke(); }
         else x.strokeRect(b.x * ci.width, b.y * ci.height, b.w * ci.width, b.h * ci.height);
@@ -715,38 +1047,46 @@ figcaption span { font-size: 12px; color: var(--muted) }
       if (drawPath && drawPath.length > 1) { x.setLineDash([lw(ci) * 3, lw(ci) * 2]); x.strokeStyle = '#ffb000'; x.lineWidth = lw(ci); x.beginPath(); drawPath.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.stroke(); x.setLineDash([]); }
       if (drawBox) { x.setLineDash([lw(ci) * 3, lw(ci) * 2]); x.strokeStyle = '#ffb000'; x.lineWidth = lw(ci); if (S.mode === 'oval') { x.beginPath(); x.ellipse(drawBox.x + drawBox.w / 2, drawBox.y + drawBox.h / 2, drawBox.w / 2, drawBox.h / 2, 0, 0, 2 * Math.PI); x.stroke(); } else x.strokeRect(drawBox.x, drawBox.y, drawBox.w, drawBox.h); x.setLineDash([]); }
     }
-    if (S.shot && S.crop && S.vf) {
-      renderOutput(co);
-      cc.width = S.shot.width; cc.height = S.shot.height; const x = cc.getContext('2d');
-      x.drawImage(S.shot, 0, 0); drawSubject(x, 0.85); outline(x, lw(cc));
-      $('save').disabled = false;
-    }
+    $('wellOut').classList.toggle('has', ready); $('save').disabled = !ready;
+    if (ready) { renderOutput(co); outline(co.getContext('2d'), lw(co), S.vf); }
+    $('outNote').textContent = (S.cal ? 'The file to inject. Green line = where the app reads the image' : 'The file to inject. Green line = the viewfinder') + (ready ? ` · ${outSize().join(' × ')} px` : '');
+    steps();
     status();
   }
+  let gridSaved = false, shotTaken = false, saved = false;
+  function steps() {
+    const plain = !!S.shot && !S.cal;
+    const done = [gridSaved || !!S.cal, shotTaken || !!S.cal, !!S.shot, !!S.img, saved];
+    const skipped = [plain && !gridSaved, plain, false, false, false];
+    let active = done.findIndex((d, i) => !d && !skipped[i]);
+    done.forEach((d, i) => { const el = $('step' + (i + 1)); el.classList.toggle('done', d && !skipped[i]); el.classList.toggle('skipped', skipped[i]); el.classList.toggle('active', i === active); });
+    $('wellShot').classList.toggle('next', active === 2); $('wellImg').classList.toggle('next', active === 3);
+  }
+  document.querySelectorAll('.step b').forEach((b) => {
+    const open = () => b.parentElement.classList.toggle('open');
+    b.addEventListener('click', open);
+    b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
   function status() {
-    const el = $('status'); el.textContent = '';
-    const pill = (t, cls) => { const s = document.createElement('span'); s.className = 'pill ' + (cls || ''); s.textContent = t; el.appendChild(s); };
-    if (S.vf) {
-      const r = S.vf.result, ok = r.confidence >= 0.6;
-      pill(`viewfinder: ${r.mode} · ${r.shape} · confidence ${r.confidence.toFixed(2)}`, ok ? 'ok' : 'warn');
-      if (!ok) pill('Low confidence: check the green line, or use the two-gradient method', 'warn');
+    const list = (id) => { const el = $(id); el.textContent = ''; return (t, cls) => { const li = document.createElement('li'); if (cls) li.className = cls; li.textContent = t; el.appendChild(li); }; };
+    const shot = list('statusShot'), img = list('statusImg'), out = list('status');
+    if (S.vf0) {
+      if (S.cal) shot(`Calibrated: the app reads ${Math.round(S.cal.window_frac[1] * 100)}–${Math.round(S.cal.window_frac[3] * 100)}% of the image height`, 'ok');
+      else shot('Not calibrated: the image goes in the viewfinder on screen');
+      if (S.vf0.result.confidence < 0.6) shot('Viewfinder unsure: check the green line', 'warn');
     }
-    if (S.subj) {
-      const s = S.subj.sure;
-      pill(`subject: ${S.subj.chosen ? nice(S.subj.chosen.kind) : 'none'} · confidence ${(s.confidence || 0).toFixed(2)}`, s.verdict === 'sure' ? 'ok' : 'warn');
-    }
-    if (S.vf && S.crop) {
-      const inside = insideViewfinder();
-      pill(inside ? 'subject inside the viewfinder' : 'subject goes outside the viewfinder', inside ? 'ok' : 'warn');
-      pill(`output ${S.shot.width} × ${S.shot.height}`);
-    }
+    if (S.subj && S.subj.sure.verdict !== 'sure') img('Subject unsure: draw a box around it', 'warn');
+    if (S.vf && S.crop) out(insideViewfinder() ? 'Subject is inside the green line' : 'Subject goes outside the green line: make it smaller or move it', insideViewfinder() ? 'ok' : 'warn');
+    if (note) out(note);
+    $('imgTools').setAttribute('aria-disabled', String(!S.img));
+    $('outTools').setAttribute('aria-disabled', String(!(S.vf && S.crop)));
   }
 
   // ---------- controls ----------
   function syncControls() {
     $('angleVal').textContent = `${(((angle() % 360) + 360) % 360).toFixed(1).replace(/\.0$/, '')}°`;
     $('fine').value = S.fine; $('size').value = Math.round(S.size * 100);
-    $('sizeVal').textContent = `${Math.round(S.size * 100)}% of largest fit`;
+    $('sizeVal').textContent = `${Math.round(S.size * 100)}%`;
   }
   const refit = () => { autoFit(); syncControls(); renderAll(); };
   $('rotL').addEventListener('click', () => { S.rot90 = (S.rot90 + 3) % 4; refit(); });
@@ -763,16 +1103,16 @@ figcaption span { font-size: 12px; color: var(--muted) }
 
   const toCanvasXY = (c, e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
 
-  // move + resize on the check view
+  // move + resize on the output view
   let drag = null;
-  const cc = $('cCheck');
-  cc.addEventListener('pointerdown', (e) => { if (!S.crop) return; const [x, y] = toCanvasXY(cc, e); drag = { x, y, cx: S.cx, cy: S.cy }; cc.setPointerCapture(e.pointerId); cc.classList.add('dragging'); });
+  const cc = $('cOut');
+  cc.addEventListener('pointerdown', (e) => { if (!S.crop || !S.vf) return; const [x, y] = toCanvasXY(cc, e); drag = { x, y, cx: S.cx, cy: S.cy }; cc.setPointerCapture(e.pointerId); cc.classList.add('dragging'); });
   cc.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = toCanvasXY(cc, e); S.cx = drag.cx + x - drag.x; S.cy = drag.cy + y - drag.y; requestAnimationFrame(renderAll); });
   const endDrag = () => { drag = null; cc.classList.remove('dragging'); };
   cc.addEventListener('pointerup', endDrag); cc.addEventListener('pointercancel', endDrag);
   cc.addEventListener('wheel', (e) => { if (!S.crop) return; e.preventDefault(); S.size = Math.min(1.5, Math.max(0.1, S.size * (e.deltaY < 0 ? 1.04 : 1 / 1.04))); syncControls(); renderAll(); }, { passive: false });
 
-  // move or resize the drawn subject on the image view
+  // move or resize the marked subject on the image view
   const ci = $('cImg');
   const selPts = (b) => b.pts || [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]];
   const editable = () => { const b = S.cands[S.sel] && S.cands[S.sel].b; return b && (b.kind === 'manual' || b.kind === 'lasso') ? b : null; };
@@ -821,7 +1161,7 @@ figcaption span { font-size: 12px; color: var(--muted) }
     clearTimeout(selTimer); selTimer = setTimeout(commitSel, 150);
   }, { passive: false });
 
-  // draw a subject box or free shape on the image view
+  // mark a subject box, oval or free shape on the image view
   let drawBox = null, drawStart = null, drawPath = null;
   const setMode = (m) => { S.mode = m; $('modeBox').setAttribute('aria-pressed', String(m === 'box')); $('modeOval').setAttribute('aria-pressed', String(m === 'oval')); $('modeFree').setAttribute('aria-pressed', String(m === 'free')); };
   $('modeOval').addEventListener('click', () => setMode('oval'));
@@ -873,19 +1213,24 @@ figcaption span { font-size: 12px; color: var(--muted) }
   $('save').addEventListener('click', async () => {
     const c = document.createElement('canvas'); renderOutput(c);
     const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-    const base = (S.img && $('nameImg').textContent.replace(/^Example: /, '').replace(/\.[a-z0-9]+$/i, '').replace(/[^\w-]+/g, '_')) || 'image';
     if (!blob) { setMsg('Save failed: could not create the PNG.'); return; }
-    const filename = `padfit_${base}_${c.width}x${c.height}.png`;
-    try {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = filename; a.style.display = 'none';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-      setMsg('Saved ' + filename);
-    } catch (e) { setMsg('Save failed: ' + (e && e.message || e)); }
+    const base = (S.imgName || 'image').replace(/\.[a-z0-9]+$/i, '').replace(/[^\w-]+/g, '_');
+    const filename = `padded_${base}_${c.width}x${c.height}.png`;
+    try { await saveBlob(blob, filename); saved = true; steps(); setMsg('Saved ' + filename); }
+    catch (e) { setMsg(e && e.code === 'declined' ? '' : 'Save failed: ' + (e && e.message || e)); }
   });
 
+  // The screenshot panel takes the phone's shape: its width follows its height.
+  function sizeShot() {
+    const w = $('wellShot');
+    if (innerWidth <= 1100) { w.style.width = ''; return; }
+    const ar = S.shot ? S.shot.width / S.shot.height : 9 / 19.5;
+    w.style.width = Math.round(Math.min(360, Math.max(150, w.clientHeight * ar))) + 'px';
+  }
+  addEventListener('resize', sizeShot);
+
   syncControls();
+  sizeShot();
   boot();
 })();
 </script>
