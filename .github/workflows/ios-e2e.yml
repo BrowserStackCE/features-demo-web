@@ -30,13 +30,14 @@ jobs:
       PHONE_NUMBER: ${{ secrets.APP_PHONE_NUMBER }}
       OTP_VALUE: ${{ secrets.APP_OTP_VALUE }}
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Mask credentials
-        shell: bash
+      - name: Hide workflow inputs
+        env:
+          BROWSERSTACK_USERNAME: ${{ inputs.username }}
+          BROWSERSTACK_ACCESS_KEY: ${{ inputs.accessKey }}
         run: |
-          echo "::add-mask::${BROWSERSTACK_USERNAME}"
-          echo "::add-mask::${BROWSERSTACK_ACCESS_KEY}"
+          if [ -n "$BROWSERSTACK_USERNAME" ]; then printf '%s\n' "::add-mask::$BROWSERSTACK_USERNAME"; fi
+          if [ -n "$BROWSERSTACK_ACCESS_KEY" ]; then printf '%s\n' "::add-mask::$BROWSERSTACK_ACCESS_KEY"; fi
+      - uses: actions/checkout@v4
 
       - name: Verify IPA
         shell: bash
