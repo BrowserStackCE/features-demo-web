@@ -19,8 +19,6 @@ jobs:
   ios-e2e:
     runs-on: ubuntu-latest
     env:
-      BROWSERSTACK_USERNAME: ${{ inputs.username }}
-      BROWSERSTACK_ACCESS_KEY: ${{ inputs.accessKey }}
       BROWSERSTACK_LOCAL: ${{ inputs.localTesting }}
       # Blank (but set) FEATURES runs specs/ios/full-flow.spec.js.
       FEATURES: ""
@@ -54,6 +52,9 @@ jobs:
       - name: Upload IPA to BrowserStack
         id: upload
         shell: bash
+        env:
+          BROWSERSTACK_USERNAME: ${{ inputs.username }}
+          BROWSERSTACK_ACCESS_KEY: ${{ inputs.accessKey }}
         run: |
           set +x
           IPA_PATH="${{ github.workspace }}/docs/assets/nexus-demo.ipa"
@@ -87,5 +88,7 @@ jobs:
       - name: Run App Automate iOS tests (e2e)
         working-directory: app-tests
         env:
+          BROWSERSTACK_USERNAME: ${{ inputs.username }}
+          BROWSERSTACK_ACCESS_KEY: ${{ inputs.accessKey }}
           BROWSERSTACK_IOS_APP_URL: ${{ steps.upload.outputs.APP_ID }}
         run: npm run test:ios
