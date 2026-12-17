@@ -28,12 +28,11 @@ jobs:
       OTP_VALUE: ${{ secrets.APP_OTP_VALUE }}
     steps:
       - name: Hide workflow inputs
-        env:
-          BROWSERSTACK_USERNAME: ${{ inputs.username }}
-          BROWSERSTACK_ACCESS_KEY: ${{ inputs.accessKey }}
         run: |
-          if [ -n "$BROWSERSTACK_USERNAME" ]; then printf '%s\n' "::add-mask::$BROWSERSTACK_USERNAME"; fi
-          if [ -n "$BROWSERSTACK_ACCESS_KEY" ]; then printf '%s\n' "::add-mask::$BROWSERSTACK_ACCESS_KEY"; fi
+          username=$(jq -r '.inputs.username // empty' "$GITHUB_EVENT_PATH")
+          access_key=$(jq -r '.inputs.accessKey // empty' "$GITHUB_EVENT_PATH")
+          if [ -n "$username" ]; then printf '%s\n' "::add-mask::$username"; fi
+          if [ -n "$access_key" ]; then printf '%s\n' "::add-mask::$access_key"; fi
       - uses: actions/checkout@v4
 
       - name: Verify APK
