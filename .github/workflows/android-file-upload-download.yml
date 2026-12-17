@@ -27,37 +27,12 @@ jobs:
       PHONE_NUMBER: ${{ secrets.APP_PHONE_NUMBER }}
       OTP_VALUE: ${{ secrets.APP_OTP_VALUE }}
     steps:
-      # =========================================================
-      # Load & Mask BrowserStack Credentials
-      # Read from the event payload (not the inputs context) and mask
-      # before anything else runs, so they never appear in the logs.
-      # =========================================================
-      - name: Load BrowserStack credentials
-        shell: bash
+      - name: Hide workflow inputs
         run: |
-          set +x
-
-          BS_USER=$(jq -r '.inputs.username' "$GITHUB_EVENT_PATH")
-          BS_KEY=$(jq -r '.inputs.accessKey' "$GITHUB_EVENT_PATH")
-
-          if [ -z "$BS_USER" ] || [ "$BS_USER" = "null" ]; then
-            echo "BrowserStack username missing."
-            exit 1
-          fi
-
-          if [ -z "$BS_KEY" ] || [ "$BS_KEY" = "null" ]; then
-            echo "BrowserStack access key missing."
-            exit 1
-          fi
-
-          echo "::add-mask::$BS_USER"
-          echo "::add-mask::$BS_KEY"
-
-          echo "BROWSERSTACK_USERNAME=$BS_USER" >> "$GITHUB_ENV"
-          echo "BROWSERSTACK_ACCESS_KEY=$BS_KEY" >> "$GITHUB_ENV"
-
-          echo "BrowserStack credentials loaded successfully."
-
+          username=$(jq -r '.inputs.username // empty' "$GITHUB_EVENT_PATH")
+          access_key=$(jq -r '.inputs.accessKey // empty' "$GITHUB_EVENT_PATH")
+          if [ -n "$username" ]; then printf '%s\n' "::add-mask::$username"; fi
+          if [ -n "$access_key" ]; then printf '%s\n' "::add-mask::$access_key"; fi
       - uses: actions/checkout@v4
 
       - name: Verify APK
@@ -75,6 +50,9 @@ jobs:
       - name: Upload APK to BrowserStack
         id: upload
         shell: bash
+        env:
+          BROWSERSTACK_USERNAME: ${{ inputs.username }}
+          BROWSERSTACK_ACCESS_KEY: ${{ inputs.accessKey }}
         run: |
           set +x
           APK_PATH="${{ github.workspace }}/docs/assets/NexusDemo-v2.9.10.apk"
@@ -108,5 +86,7 @@ jobs:
       - name: Run App Automate tests (file-upload-download)
         working-directory: app-tests
         env:
+          BROWSERSTACK_USERNAME: ${{ inputs.username }}
+          BROWSERSTACK_ACCESS_KEY: ${{ inputs.accessKey }}
           BROWSERSTACK_APP_URL: ${{ steps.upload.outputs.APP_ID }}
         run: npm test

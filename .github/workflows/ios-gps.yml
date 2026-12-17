@@ -19,8 +19,6 @@ jobs:
   ios-gps:
     runs-on: ubuntu-latest
     env:
-      BROWSERSTACK_USERNAME: ${{ inputs.username }}
-      BROWSERSTACK_ACCESS_KEY: ${{ inputs.accessKey }}
       BROWSERSTACK_LOCAL: ${{ inputs.localTesting }}
       FEATURES: gps
       REGISTER_NAME: ${{ secrets.APP_REGISTER_NAME }}
@@ -29,13 +27,13 @@ jobs:
       PHONE_NUMBER: ${{ secrets.APP_PHONE_NUMBER }}
       OTP_VALUE: ${{ secrets.APP_OTP_VALUE }}
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Mask credentials
-        shell: bash
+      - name: Hide workflow inputs
         run: |
-          echo "::add-mask::${BROWSERSTACK_USERNAME}"
-          echo "::add-mask::${BROWSERSTACK_ACCESS_KEY}"
+          username=$(jq -r '.inputs.username // empty' "$GITHUB_EVENT_PATH")
+          access_key=$(jq -r '.inputs.accessKey // empty' "$GITHUB_EVENT_PATH")
+          if [ -n "$username" ]; then printf '%s\n' "::add-mask::$username"; fi
+          if [ -n "$access_key" ]; then printf '%s\n' "::add-mask::$access_key"; fi
+      - uses: actions/checkout@v4
 
       - name: Verify IPA
         shell: bash
@@ -52,6 +50,9 @@ jobs:
       - name: Upload IPA to BrowserStack
         id: upload
         shell: bash
+        env:
+          BROWSERSTACK_USERNAME: ${{ inputs.username }}
+          BROWSERSTACK_ACCESS_KEY: ${{ inputs.accessKey }}
         run: |
           set +x
           IPA_PATH="${{ github.workspace }}/docs/assets/nexus-demo.ipa"
@@ -85,5 +86,7 @@ jobs:
       - name: Run App Automate iOS tests (gps)
         working-directory: app-tests
         env:
+          BROWSERSTACK_USERNAME: ${{ inputs.username }}
+          BROWSERSTACK_ACCESS_KEY: ${{ inputs.accessKey }}
           BROWSERSTACK_IOS_APP_URL: ${{ steps.upload.outputs.APP_ID }}
         run: npm run test:ios
